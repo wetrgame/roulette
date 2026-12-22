@@ -1,0 +1,13 @@
+name: NewRoulette
+version: 1.0.0
+main: ru.newroulette.NewRoulettePlugin
+api-version: '1.21'
+author: You
+depend: [LuckPerms]
+commands:
+  roulette:
+    description: Управление рулеткой
+    usage: /roulette really start <время> <кол-во> | donate start <донат> | really stop
+permissions:
+  newroulette.admin:
+    default: op
