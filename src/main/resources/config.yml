@@ -1,0 +1,44 @@
+# Команда выдачи валюты. Плейсхолдер: %amount%
+currency-command: "p giveall %amount%"
+
+# Интервал в секундах (жёстко 5, но можно оставить в конфиге для справки)
+give-interval-seconds: 5
+
+# Боссбар
+bossbar:
+  color: YELLOW
+  style: SOLID
+
+messages:
+  prefix: "&6Рулетка &r"
+  no-permission: "&cУ вас нет прав на использование этой команды!"
+  really-already-running: "&cРаздача рилликов уже запущена!"
+  really-not-running: "&cРаздача рилликов не запущена!"
+  really-started: "&aРаздача рилликов запущена на &e%duration% &aсекунд! По &e%amount% &aкаждые &e%interval% &aсек."
+  really-stopped: "&cРаздача рилликов остановлена!"
+  really-countdown: "&eОсталось: &c%time% &eсек."
+  really-gave: "&aВыдано &e%amount% &aрублей всем игрокам!"
+  really-bossbar: "&fРаздача рилликов! Осталось: &6%time%"
+  donate-no-luckperms: "&cLuckPerms не найден!"
+  donate-invalid-group: "&cГруппа &e%group% &cне найдена в конфигурации!"
+  donate-no-players: "&cНет подходящих игроков для рулетки!"
+  donate-started: "&aРулетка на донат &e%group% &aзапущена!"
+  donate-spinning: "&eПрокрутка... &f%player%"
+  donate-winner: "&aПобедитель: &e%player% &aполучил донат &6%group%&a!"
+  usage: "&cИспользование: /roulette really start <время> <кол-во> | really stop | donate start <донат>"
+
+donate-groups:
+  - rabbit
+  - pegas
+  - diablo
+  - pool
+  - crown
+  - phantom
+  - clown
+  - spirit
+  - santa
+  - winter
+  - sponsor
+  - dmoder
+  - dadmin
+  - downer
