@@ -40,11 +40,10 @@ public class RouletteManager {
         reallyRunning = true;
         remainingSeconds = durationSeconds;
 
-        final int interval = 5; // жёстко 5 секунд
+        final int interval = 5;
         final String currencyCmd = plugin.getConfig().getString("currency-command", "p giveall %amount%");
         final int finalAmount = amount;
 
-        // BossBar
         BarColor color = parseColor(plugin.getConfig().getString("bossbar.color", "YELLOW"));
         BarStyle style = parseStyle(plugin.getConfig().getString("bossbar.style", "SOLID"));
         bossBar = Bukkit.createBossBar("Раздача рилликов", color, style);
@@ -56,7 +55,6 @@ public class RouletteManager {
                         .replace("%amount%", String.valueOf(amount))
                         .replace("%interval%", String.valueOf(interval))));
 
-        // Тик каждую секунду
         reallyTask = new BukkitRunnable() {
             int elapsed = 0;
 
@@ -67,19 +65,16 @@ public class RouletteManager {
                     return;
                 }
 
-                // Боссбар
                 if (bossBar != null) {
                     bossBar.setTitle(color(plugin.getConfig().getString("messages.really-bossbar", "Осталось: %time%")
                             .replace("%time%", String.valueOf(remainingSeconds))));
                     bossBar.setProgress(Math.max(0.0, Math.min(1.0, remainingSeconds / (double) durationSeconds)));
                 }
 
-                // В чат — сколько осталось
                 Bukkit.broadcastMessage(color(plugin.getConfig().getString("messages.prefix", "") +
                         plugin.getConfig().getString("messages.really-countdown", "Осталось: %time%")
                                 .replace("%time%", String.valueOf(remainingSeconds))));
 
-                // Выдача каждые 5 секунд (на 5-й, 10-й, 15-й...)
                 if (elapsed > 0 && elapsed % interval == 0) {
                     String cmd = currencyCmd.replace("%amount%", String.valueOf(finalAmount));
                     Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd);
@@ -126,10 +121,14 @@ public class RouletteManager {
             if (user == null) continue;
             boolean hasHigherOrEqual = false;
             for (int i = targetIndex; i < groups.size(); i++) {
-                if (user.getNodes().stream().anyMatch(n -> n.getKey().equals("group." + groups.get(i)) && n.getValue())) {
-                    hasHigherOrEqual = true;
-                    break;
+                String groupKey = "group." + groups.get(i);
+                for (var node : user.getNodes()) {
+                    if (node.getKey().equals(groupKey) && node.getValue()) {
+                        hasHigherOrEqual = true;
+                        break;
+                    }
                 }
+                if (hasHigherOrEqual) break;
             }
             if (!hasHigherOrEqual) candidates.add(p);
         }
