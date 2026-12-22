@@ -9,6 +9,7 @@ import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
 import org.bukkit.boss.BossBar;
 import org.bukkit.entity.Player;
+import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.*;
@@ -56,7 +57,7 @@ public class RouletteManager {
                         .replace("%interval%", String.valueOf(interval))));
 
         // Тик каждую секунду
-        reallyTask = Bukkit.getScheduler().runTaskTimer(plugin, new Runnable() {
+        reallyTask = new BukkitRunnable() {
             int elapsed = 0;
 
             @Override
@@ -87,7 +88,7 @@ public class RouletteManager {
                 elapsed++;
                 remainingSeconds--;
             }
-        }, 0L, 20L);
+        }.runTaskTimer(plugin, 0L, 20L);
         return true;
     }
 
@@ -117,7 +118,6 @@ public class RouletteManager {
             return false;
         }
 
-        // Собираем подходящих игроков (у кого нет этой группы и выше)
         LuckPerms lp = LuckPermsProvider.get();
         int targetIndex = groups.indexOf(group);
         List<Player> candidates = new ArrayList<>();
@@ -145,9 +145,8 @@ public class RouletteManager {
                 plugin.getConfig().getString("messages.donate-started", "Рулетка на донат запущена!")
                         .replace("%group%", group)));
 
-        // Простая рулетка: каждые 2 секунды показываем случайного кандидата, через 10 сек — победитель
         final int spins = 5;
-        donateTask = Bukkit.getScheduler().runTaskTimer(plugin, new Runnable() {
+        donateTask = new BukkitRunnable() {
             int step = 0;
 
             @Override
@@ -168,7 +167,7 @@ public class RouletteManager {
                                 .replace("%player%", shown.getName())));
                 step++;
             }
-        }, 0L, 40L);
+        }.runTaskTimer(plugin, 0L, 40L);
         return true;
     }
 
