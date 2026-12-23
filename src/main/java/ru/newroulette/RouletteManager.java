@@ -3,6 +3,7 @@ package ru.newroulette;
 import net.luckperms.api.LuckPerms;
 import net.luckperms.api.LuckPermsProvider;
 import net.luckperms.api.model.user.User;
+import net.luckperms.api.query.QueryOptions;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Sound;
@@ -66,21 +67,11 @@ public class RouletteManager {
                     return;
                 }
 
-                // Боссбар — каждую секунду
+                // Боссбар — единственное отображение отсчёта, обновляется каждую секунду
                 if (bossBar != null) {
                     bossBar.setTitle(color(plugin.getConfig().getString("messages.really-bossbar", "Осталось: %time%")
                             .replace("%time%", String.valueOf(remainingSeconds))));
                     bossBar.setProgress(Math.max(0.0, Math.min(1.0, remainingSeconds / (double) durationSeconds)));
-                }
-
-                // В чат — только на старте, каждые 10 секунд и на последних 5 секундах
-                boolean announce = (elapsed == 0)
-                        || (remainingSeconds % 10 == 0)
-                        || (remainingSeconds <= 5);
-                if (announce) {
-                    Bukkit.broadcastMessage(color(plugin.getConfig().getString("messages.prefix", "") +
-                            plugin.getConfig().getString("messages.really-countdown", "Осталось: %time%")
-                                    .replace("%time%", String.valueOf(remainingSeconds))));
                 }
 
                 // Выдача каждые 5 секунд (на 5-й, 10-й, 15-й...)
@@ -114,8 +105,10 @@ public class RouletteManager {
             return false;
         }
 
+        // donate-groups: сверху вниз по ВОЗРАСТАНИЮ (0 = самый низкий, последний = самый высокий)
         List<String> groups = plugin.getConfig().getStringList("donate-groups");
-        if (!groups.contains(group)) {
+        int targetIndex = groups.indexOf(group);
+        if (targetIndex < 0) {
             Bukkit.broadcastMessage(color(plugin.getConfig().getString("messages.prefix", "") +
                     plugin.getConfig().getString("messages.donate-invalid-group", "Группа не найдена!")
                             .replace("%group%", group)));
@@ -123,23 +116,26 @@ public class RouletteManager {
         }
 
         LuckPerms lp = LuckPermsProvider.get();
-        int targetIndex = groups.indexOf(group);
         List<Player> candidates = new ArrayList<>();
+
         for (Player p : Bukkit.getOnlinePlayers()) {
             User user = lp.getUserManager().getUser(p.getUniqueId());
             if (user == null) continue;
-            boolean hasHigherOrEqual = false;
-            for (int i = targetIndex; i < groups.size(); i++) {
-                String groupKey = "group." + groups.get(i);
-                for (var node : user.getNodes()) {
-                    if (node.getKey().equals(groupKey) && node.getValue()) {
-                        hasHigherOrEqual = true;
-                        break;
-                    }
+
+            // Ищем самую высокую группу игрока из списка donate-groups (максимальный индекс)
+            int playerTopIndex = -1;
+            for (var g : user.getInheritedGroups(QueryOptions.nonContextual())) {
+                int idx = groups.indexOf(g.getName().toLowerCase());
+                if (idx > playerTopIndex) {
+                    playerTopIndex = idx;
                 }
-                if (hasHigherOrEqual) break;
             }
-            if (!hasHigherOrEqual) candidates.add(p);
+
+            // Игрок допускается, если его самая высокая группа НИЖЕ целевой
+            // (индекс меньше targetIndex). Если групп из списка нет вовсе (-1) — тоже допускается.
+            if (playerTopIndex < targetIndex) {
+                candidates.add(p);
+            }
         }
 
         if (candidates.isEmpty()) {
@@ -162,13 +158,11 @@ public class RouletteManager {
                 if (step >= spins) {
                     Player winner = candidates.get(new Random().nextInt(candidates.size()));
 
-                    // Объявление в чат
                     Bukkit.broadcastMessage(color(plugin.getConfig().getString("messages.prefix", "") +
                             plugin.getConfig().getString("messages.donate-winner", "Победитель: %player%!")
                                     .replace("%player%", winner.getName())
                                     .replace("%group%", group)));
 
-                    // Титры победителя всем
                     String winTitle = color(plugin.getConfig().getString("messages.donate-title-win", "&aПобедитель!"));
                     String winSub = color(plugin.getConfig().getString("messages.donate-subtitle-win", "&6%player% &fполучил &e%group%")
                             .replace("%player%", winner.getName())
@@ -184,15 +178,12 @@ public class RouletteManager {
                     return;
                 }
 
-                // Случайный участник для показа
                 Player shown = candidates.get(new Random().nextInt(candidates.size()));
 
-                // Сообщение в чат
                 Bukkit.broadcastMessage(color(plugin.getConfig().getString("messages.prefix", "") +
                         plugin.getConfig().getString("messages.donate-spinning", "Прокрутка... %player%")
                                 .replace("%player%", shown.getName())));
 
-                // Титры всем: заголовок + ник
                 String spinTitle = color(plugin.getConfig().getString("messages.donate-title-spin", "&6Рулетка"));
                 String spinSub = color(plugin.getConfig().getString("messages.donate-subtitle-spin", "&e%player%")
                         .replace("%player%", shown.getName()));
@@ -204,7 +195,7 @@ public class RouletteManager {
 
                 step++;
             }
-        }.runTaskTimer(plugin, 0L, 20L); // каждую секунду
+        }.runTaskTimer(plugin, 0L, 20L);
         return true;
     }
 
