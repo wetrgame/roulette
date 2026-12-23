@@ -5,6 +5,7 @@ import net.luckperms.api.LuckPermsProvider;
 import net.luckperms.api.model.user.User;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
+import org.bukkit.Sound;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
 import org.bukkit.boss.BossBar;
@@ -65,16 +66,24 @@ public class RouletteManager {
                     return;
                 }
 
+                // Боссбар — каждую секунду
                 if (bossBar != null) {
                     bossBar.setTitle(color(plugin.getConfig().getString("messages.really-bossbar", "Осталось: %time%")
                             .replace("%time%", String.valueOf(remainingSeconds))));
                     bossBar.setProgress(Math.max(0.0, Math.min(1.0, remainingSeconds / (double) durationSeconds)));
                 }
 
-                Bukkit.broadcastMessage(color(plugin.getConfig().getString("messages.prefix", "") +
-                        plugin.getConfig().getString("messages.really-countdown", "Осталось: %time%")
-                                .replace("%time%", String.valueOf(remainingSeconds))));
+                // В чат — только на старте, каждые 10 секунд и на последних 5 секундах
+                boolean announce = (elapsed == 0)
+                        || (remainingSeconds % 10 == 0)
+                        || (remainingSeconds <= 5);
+                if (announce) {
+                    Bukkit.broadcastMessage(color(plugin.getConfig().getString("messages.prefix", "") +
+                            plugin.getConfig().getString("messages.really-countdown", "Осталось: %time%")
+                                    .replace("%time%", String.valueOf(remainingSeconds))));
+                }
 
+                // Выдача каждые 5 секунд (на 5-й, 10-й, 15-й...)
                 if (elapsed > 0 && elapsed % interval == 0) {
                     String cmd = currencyCmd.replace("%amount%", String.valueOf(finalAmount));
                     Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd);
@@ -152,21 +161,50 @@ public class RouletteManager {
             public void run() {
                 if (step >= spins) {
                     Player winner = candidates.get(new Random().nextInt(candidates.size()));
+
+                    // Объявление в чат
                     Bukkit.broadcastMessage(color(plugin.getConfig().getString("messages.prefix", "") +
                             plugin.getConfig().getString("messages.donate-winner", "Победитель: %player%!")
                                     .replace("%player%", winner.getName())
                                     .replace("%group%", group)));
+
+                    // Титры победителя всем
+                    String winTitle = color(plugin.getConfig().getString("messages.donate-title-win", "&aПобедитель!"));
+                    String winSub = color(plugin.getConfig().getString("messages.donate-subtitle-win", "&6%player% &fполучил &e%group%")
+                            .replace("%player%", winner.getName())
+                            .replace("%group%", group));
+                    Sound winSound = parseSound(plugin.getConfig().getString("sounds.win", "ENTITY_PLAYER_LEVELUP"), Sound.ENTITY_PLAYER_LEVELUP);
+                    for (Player online : Bukkit.getOnlinePlayers()) {
+                        online.sendTitle(winTitle, winSub, 10, 60, 20);
+                        online.playSound(online.getLocation(), winSound, 1f, 1f);
+                    }
+
                     donateRunning = false;
                     cancel();
                     return;
                 }
+
+                // Случайный участник для показа
                 Player shown = candidates.get(new Random().nextInt(candidates.size()));
+
+                // Сообщение в чат
                 Bukkit.broadcastMessage(color(plugin.getConfig().getString("messages.prefix", "") +
                         plugin.getConfig().getString("messages.donate-spinning", "Прокрутка... %player%")
                                 .replace("%player%", shown.getName())));
+
+                // Титры всем: заголовок + ник
+                String spinTitle = color(plugin.getConfig().getString("messages.donate-title-spin", "&6Рулетка"));
+                String spinSub = color(plugin.getConfig().getString("messages.donate-subtitle-spin", "&e%player%")
+                        .replace("%player%", shown.getName()));
+                Sound spinSound = parseSound(plugin.getConfig().getString("sounds.spin", "BLOCK_NOTE_BLOCK_PLING"), Sound.BLOCK_NOTE_BLOCK_PLING);
+                for (Player online : Bukkit.getOnlinePlayers()) {
+                    online.sendTitle(spinTitle, spinSub, 0, 30, 10);
+                    online.playSound(online.getLocation(), spinSound, 1f, 1f);
+                }
+
                 step++;
             }
-        }.runTaskTimer(plugin, 0L, 40L);
+        }.runTaskTimer(plugin, 0L, 20L); // каждую секунду
         return true;
     }
 
@@ -189,5 +227,9 @@ public class RouletteManager {
 
     private BarStyle parseStyle(String s) {
         try { return BarStyle.valueOf(s); } catch (Exception e) { return BarStyle.SOLID; }
+    }
+
+    private Sound parseSound(String s, Sound fallback) {
+        try { return Sound.valueOf(s); } catch (Exception e) { return fallback; }
     }
 }
