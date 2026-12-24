@@ -28,17 +28,17 @@ messages:
   usage: "&cИспользование: /roulette really start <время> <кол-во> | really stop | donate start <донат>"
 
 donate-groups:
-  - rabbit
-  - pegas
-  - diablo
+  
   - pool
   - crown
   - phantom
+  - warden
   - clown
   - spirit
   - santa
   - winter
   - sponsor
+  - moon
   - dmoder
   - dadmin
   - downer
